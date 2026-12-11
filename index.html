@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Калькулятор букмекерских вилок (2 и 3 исхода) — расчёт плеч, округления и ROI</title>
+  <meta name="description" content="Бесплатный интерактивный калькулятор спортивного арбитража на 2 и 3 исхода: точный расчёт сумм по плечам, гибкое округление, учёт комиссии биржи и чистый ROI." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #081221;
+      --bg-elev: #0f1d33;
+      --card: #12233d;
+      --border: rgba(184, 194, 208, 0.14);
+      --text: #f1f5f9;
+      --muted: #9fb0c7;
+      --accent: #00e676;
+      --accent-dim: rgba(0, 230, 118, 0.12);
+      --danger: #ff5c77;
+      --danger-dim: rgba(255, 92, 119, 0.14);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: radial-gradient(1200px 600px at 15% -10%, rgba(0, 230, 118, 0.09), transparent 60%), var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 1060px; margin: 0 auto; padding: 36px 24px 72px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 16px; padding-bottom: 24px; border-bottom: 1px solid var(--border); margin-bottom: 32px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 18px; letter-spacing: -0.02em; }
+    .brand-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 16px var(--accent); }
+    .badge {
+      font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-dim);
+      border: 1px solid rgba(0, 230, 118, 0.28); padding: 5px 12px; border-radius: 999px;
+    }
+    .hero h1 { font-size: clamp(26px, 3.6vw, 40px); line-height: 1.18; letter-spacing: -0.03em; margin: 0 0 14px; }
+    .hero p { color: var(--muted); font-size: 16px; max-width: 760px; margin: 0 0 28px; }
+    .grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 24px; align-items: start; margin-bottom: 44px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 24px; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
+    }
+    .card-title { font-size: 15px; font-weight: 700; margin: 0 0 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .tabs { display: inline-flex; background: var(--bg); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
+    .tab-btn {
+      border: 0; background: transparent; color: var(--muted); font-family: inherit;
+      font-size: 13px; font-weight: 600; padding: 7px 14px; border-radius: 7px; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); color: #06131f; }
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .preset-btn {
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border); color: var(--muted);
+      font-family: inherit; font-size: 12px; font-weight: 500; padding: 6px 11px; border-radius: 8px; cursor: pointer;
+    }
+    .preset-btn:hover { border-color: var(--accent); color: var(--text); }
+    .controls-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+    .field input, .field select {
+      width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      border-radius: 10px; padding: 10px 12px; font-family: inherit; font-size: 15px; font-weight: 600;
+    }
+    .field input:focus, .field select:focus { outline: none; border-color: var(--accent); }
+    .legs { display: flex; flex-direction: column; gap: 12px; }
+    .leg-row {
+      display: grid; grid-template-columns: 1.2fr 1fr 0.9fr; gap: 10px; align-items: end;
+      background: rgba(8, 18, 33, 0.55); border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+    }
+    .leg-label { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+    .leg-sub { font-size: 11px; color: var(--muted); }
+    .summary-box { border-radius: 14px; padding: 18px; margin-bottom: 18px; border: 1px solid rgba(0, 230, 118, 0.3); background: var(--accent-dim); }
+    .summary-box.negative { border-color: rgba(255, 92, 119, 0.35); background: var(--danger-dim); }
+    .summary-status { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); }
+    .summary-box.negative .summary-status { color: var(--danger); }
+    .summary-roi { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; margin: 4px 0; }
+    .summary-meta { font-size: 13px; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .pos { color: var(--accent); font-weight: 700; }
+    .neg { color: var(--danger); font-weight: 700; }
+    .content-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 12px; }
+    @media (max-width: 820px) { .content-grid { grid-template-columns: 1fr; } }
+    article h2 { font-size: 21px; letter-spacing: -0.02em; margin: 0 0 12px; }
+    article p, article li { color: var(--muted); font-size: 15px; }
+    article ul { padding-left: 20px; margin: 10px 0 16px; }
+    article li { margin-bottom: 8px; }
+    .formula {
+      background: var(--bg); border-left: 3px solid var(--accent); padding: 12px 16px; border-radius: 0 10px 10px 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 14px; color: var(--text); margin: 14px 0;
+    }
+    a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+    a:hover { opacity: 0.85; }
+    .resources {
+      margin-top: 32px; background: linear-gradient(135deg, rgba(0,230,118,0.08), rgba(18,35,61,0.9));
+      border: 1px solid rgba(0,230,118,0.22); border-radius: 16px; padding: 24px;
+    }
+    .resources h2 { margin-top: 0; font-size: 20px; }
+    footer {
+      margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 13px;
+      color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>ArbCalc Lab · Спортивный арбитраж</span>
+      </div>
+      <span class="badge">2 и 3 исхода · Округление · Комиссия биржи</span>
+    </header>
+
+    <section class="hero">
+      <h1>Калькулятор букмекерских вилок с округлением плеч и расчётом ROI</h1>
+      <p>Инструмент для проверки арбитражных ситуаций на 2-исходных и 3-исходных рынках. Показывает обратную маржу линии, точные и округлённые суммы ставок, а также итоговую чистую прибыль по каждому варианту расчёта.</p>
+    </section>
+
+    <section class="grid" aria-label="Интерактивный калькулятор вилок">
+      <div class="card">
+        <div class="card-title">
+          <span>Параметры арбитражной связки</span>
+          <div class="tabs" role="tablist">
+            <button type="button" class="tab-btn active" id="mode2" onclick="setMode(2)">2 исхода</button>
+            <button type="button" class="tab-btn" id="mode3" onclick="setMode(3)">3 исхода (1X2)</button>
+          </div>
+        </div>
+
+        <div class="presets">
+          <button type="button" class="preset-btn" onclick="applyPreset(2, [2.15, 2.02], [0, 0], 10000, 50)">Футбол ТБ/ТМ 2.5 (+4.15%)</button>
+          <button type="button" class="preset-btn" onclick="applyPreset(2, [1.84, 2.32], [0, 2], 15000, 100)">Теннис + биржа 2%</button>
+          <button type="button" class="preset-btn" onclick="applyPreset(3, [3.10, 3.65, 2.60], [0, 0, 0], 20000, 100)">Футбол 1X2 (+1.91%)</button>
+          <button type="button" class="preset-btn" onclick="applyPreset(2, [1.91, 1.91], [0, 0], 10000, 50)">Обычная маржа БК (-4.5%)</button>
+        </div>
+
+        <div class="controls-row">
+          <div class="field">
+            <label for="totalStake">Общий банк на вилку (₽ / у.е.)</label>
+            <input id="totalStake" type="number" min="10" step="50" value="10000" oninput="recalc()" />
+          </div>
+          <div class="field">
+            <label for="roundStep">Шаг округления плеч</label>
+            <select id="roundStep" onchange="recalc()">
+              <option value="1">Без округления (до 1)</option>
+              <option value="10">До 10</option>
+              <option value="50" selected>До 50 (рекомендуется)</option>
+              <option value="100">До 100</option>
+              <option value="500">До 500</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="legs">
+          <div class="leg-row">
+            <div>
+              <div class="leg-label" id="label1">Плечо 1 (Исход 1)</div>
+              <div class="leg-sub">Волатильная / мягкая БК</div>
+            </div>
+            <div class="field">
+              <label for="odd1">Коэффициент K1</label>
+              <input id="odd1" type="number" min="1.01" step="0.01" value="2.15" oninput="recalc()" />
+            </div>
+            <div class="field">
+              <label for="comm1">Комиссия, %</label>
+              <input id="comm1" type="number" min="0" max="20" step="0.5" value="0" oninput="recalc()" />
+            </div>
+          </div>
+
+          <div class="leg-row">
+            <div>
+              <div class="leg-label" id="label2">Плечо 2 (Исход 2)</div>
+              <div class="leg-sub">Хеджирующая БК / биржа</div>
+            </div>
+            <div class="field">
+              <label for="odd2">Коэффициент K2</label>
+              <input id="odd2" type="number" min="1.01" step="0.01" value="2.02" oninput="recalc()" />
+            </div>
+            <div class="field">
+              <label for="comm2">Комиссия, %</label>
+              <input id="comm2" type="number" min="0" max="20" step="0.5" value="0" oninput="recalc()" />
+            </div>
+          </div>
+
+          <div class="leg-row" id="leg3Row" style="display:none;">
+            <div>
+              <div class="leg-label">Плечо 3 (Исход 3 / П2)</div>
+              <div class="leg-sub">Третий взаимоисключающий исход</div>
+            </div>
+            <div class="field">
+              <label for="odd3">Коэффициент K3</label>
+              <input id="odd3" type="number" min="1.01" step="0.01" value="2.60" oninput="recalc()" />
+            </div>
+            <div class="field">
+              <label for="comm3">Комиссия, %</label>
+              <input id="comm3" type="number" min="0" max="20" step="0.5" value="0" oninput="recalc()" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Результат расчёта</span>
+          <span style="font-size:12px;color:var(--muted);" id="sumProbLabel">L = 0.9601</span>
+        </div>
+
+        <div class="summary-box" id="summaryBox">
+          <div class="summary-status" id="summaryStatus">Арбитражная ситуация найдена</div>
+          <div class="summary-roi" id="summaryRoi">+4.15%</div>
+          <div class="summary-meta" id="summaryMeta">Фактическая сумма плеч: 10 000 · Мин. чистая прибыль: +403.00</div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Плечо</th>
+              <th>Эфф. К</th>
+              <th>Ставка</th>
+              <th>Выплата</th>
+              <th>Чистая прибыль</th>
+            </tr>
+          </thead>
+          <tbody id="resultRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <article>
+      <div class="content-grid">
+        <div class="card">
+          <h2>Как работает математика вилки</h2>
+          <p>Любой десятичный коэффициент отражает подразумеваемую вероятность исхода по формуле <strong>1 / K</strong>. Внутри одной букмекерской линии сумма вероятностей всегда превышает 100% за счёт заложенной маржи (обычно 3–8%). При сопоставлении лучших коэффициентов разных операторов сумма обратных величин <strong>L</strong> может опуститься ниже 1.00 — именно в этот момент возникает положительный арбитраж.</p>
+          <div class="formula">L = Σ (1 / K_eff_i) &nbsp;|&nbsp; ROI = ((1 / L) − 1) × 100%</div>
+          <p>Если одно из плеч закрывается на бирже ставок с комиссией <em>c</em> на чистый выигрыш, эффективный коэффициент снижается: <strong>K_eff = 1 + (K − 1) × (1 − c)</strong>. Встроенный учёт комиссии выше сразу корректирует расчёт, не позволяя переоценить реальную доходность.</p>
+        </div>
+
+        <div class="card">
+          <h2>Зачем округлять суммы ставок</h2>
+          <p>Точный математический расчёт часто выдаёт дробные числа вроде <code>4 844.32</code> и <code>5 155.68</code>. В реальной практике такие суммы выглядят неестественно и ускоряют проверку аккаунтов рисковыми отделами букмекеров.</p>
+          <ul>
+            <li><strong>Шаг 50 или 100</strong> сохраняет естественный профиль ставок и почти не меняет итоговый ROI при банке от 5 000 у.е.</li>
+            <li><strong>Контроль узких вилок (1–2%):</strong> после округления обязательно проверяйте столбец «Чистая прибыль» по каждому исходу, чтобы перекос не увёл одно из плеч в минус.</li>
+            <li><strong>Порядок простановки:</strong> сначала фиксируется плечо с наиболее нестабильным (завышенным) коэффициентом, затем — хедж на ликвидной линии.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="resources">
+        <h2>Инструменты и материалы для системной работы</h2>
+        <p>Ручной калькулятор удобен для быстрой проверки конкретной связки, но при регулярной работе в прематче и лайве критичны скорость обновления линий и автоматическая фильтрация правил расчёта.</p>
+        <ul>
+          <li>Для работы с живыми коэффициентами и расширенными настройками плеч удобно использовать профессиональный <a href="https://workbet.info/ru/calculator">калькулятор WorkBet</a>.</li>
+          <li>Подробный разбор подходов к управлению банкроллом, выбору рынков и риск-менеджменту собран в разделе <a href="https://workbet.info/ru/strategies">стратегии спортивного арбитража</a>.</li>
+          <li>Сравнить доступные планы сканирования прематча и лайва можно на странице <a href="https://workbet.info/ru/tariffs">тарифы workbet.info</a>.</li>
+        </ul>
+      </div>
+    </article>
+
+    <footer>
+      <span>ArbCalc Lab · Справочный математический инструмент (не является финансовой рекомендацией)</span>
+      <span>Обновлено: 2026-12-11</span>
+    </footer>
+  </div>
+
+  <script>
+    let mode = 2;
+    function setMode(m) {
+      mode = m;
+      document.getElementById('mode2').classList.toggle('active', m === 2);
+      document.getElementById('mode3').classList.toggle('active', m === 3);
+      document.getElementById('leg3Row').style.display = m === 3 ? 'grid' : 'none';
+      document.getElementById('label1').textContent = m === 3 ? 'Плечо 1 (П1)' : 'Плечо 1 (Исход 1)';
+      document.getElementById('label2').textContent = m === 3 ? 'Плечо 2 (Ничья X)' : 'Плечо 2 (Исход 2)';
+      recalc();
+    }
+    function applyPreset(m, odds, comms, stake, step) {
+      setMode(m);
+      document.getElementById('odd1').value = odds[0];
+      document.getElementById('odd2').value = odds[1];
+      document.getElementById('comm1').value = comms[0];
+      document.getElementById('comm2').value = comms[1];
+      if (m === 3) {
+        document.getElementById('odd3').value = odds[2];
+        document.getElementById('comm3').value = comms[2];
+      }
+      document.getElementById('totalStake').value = stake;
+      document.getElementById('roundStep').value = String(step);
+      recalc();
+    }
+    function fmt(n) {
+      return n.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function recalc() {
+      const total = Math.max(10, parseFloat(document.getElementById('totalStake').value) || 0);
+      const step = Math.max(1, parseInt(document.getElementById('roundStep').value, 10) || 1);
+      const rawOdds = [
+        parseFloat(document.getElementById('odd1').value) || 1.01,
+        parseFloat(document.getElementById('odd2').value) || 1.01
+      ];
+      const rawComms = [
+        parseFloat(document.getElementById('comm1').value) || 0,
+        parseFloat(document.getElementById('comm2').value) || 0
+      ];
+      if (mode === 3) {
+        rawOdds.push(parseFloat(document.getElementById('odd3').value) || 1.01);
+        rawComms.push(parseFloat(document.getElementById('comm3').value) || 0);
+      }
+      const effOdds = rawOdds.map((k, i) => 1 + (Math.max(1.01, k) - 1) * (1 - Math.max(0, Math.min(20, rawComms[i])) / 100));
+      const inv = effOdds.map(k => 1 / k);
+      const L = inv.reduce((a, b) => a + b, 0);
+      const theoreticalRoi = ((1 / L) - 1) * 100;
+      const rawStakes = inv.map(v => total * (v / L));
+      const rounded = rawStakes.map(s => Math.max(step, Math.round(s / step) * step));
+      const actualTotal = rounded.reduce((a, b) => a + b, 0);
+      const names = mode === 3 ? ['П1', 'Ничья X', 'П2'] : ['Исход 1', 'Исход 2'];
+      let minProfit = Infinity;
+      let rows = '';
+      for (let i = 0; i < effOdds.length; i++) {
+        const payout = rounded[i] * effOdds[i];
+        const profit = payout - actualTotal;
+        if (profit < minProfit) minProfit = profit;
+        const cls = profit >= 0 ? 'pos' : 'neg';
+        const sign = profit >= 0 ? '+' : '';
+        rows += '<tr><td><strong>' + names[i] + '</strong></td><td>' + effOdds[i].toFixed(3) + '</td><td>' + rounded[i].toLocaleString('ru-RU') + '</td><td>' + fmt(payout) + '</td><td class="' + cls + '">' + sign + fmt(profit) + '</td></tr>';
+      }
+      document.getElementById('resultRows').innerHTML = rows;
+      document.getElementById('sumProbLabel').textContent = 'L = ' + L.toFixed(4);
+      const box = document.getElementById('summaryBox');
+      const isArb = L < 1 && minProfit >= 0;
+      box.classList.toggle('negative', !isArb);
+      document.getElementById('summaryStatus').textContent = isArb ? 'Арбитражная ситуация найдена' : (L < 1 ? 'Округление увело одно плечо в минус' : 'Вилки нет (маржа линии > 0%)');
+      document.getElementById('summaryRoi').textContent = (theoreticalRoi >= 0 ? '+' : '') + theoreticalRoi.toFixed(2) + '%';
+      document.getElementById('summaryMeta').textContent = 'Фактическая сумма плеч: ' + actualTotal.toLocaleString('ru-RU') + ' · Мин. чистая прибыль: ' + (minProfit >= 0 ? '+' : '') + fmt(minProfit);
+    }
+    recalc();
+  </script>
+</body>
+</html>
